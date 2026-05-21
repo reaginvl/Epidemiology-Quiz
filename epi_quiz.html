@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epidemiology & Health Research Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --paper: #f5f0e8;
+    --paper-dark: #ede5d0;
+    --accent: #c0392b;
+    --accent-light: #e8ccc9;
+    --rule: #c8b89a;
+    --correct: #2d6a4f;
+    --correct-bg: #d8f3dc;
+    --wrong: #c0392b;
+    --wrong-bg: #fce4e4;
+    --neutral-bg: #ede5d0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Newspaper texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,0,0.03) 27px, rgba(0,0,0,0.03) 28px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  .masthead {
+    text-align: center;
+    border-top: 4px double var(--ink);
+    border-bottom: 4px double var(--ink);
+    padding: 20px 0 16px;
+    margin-bottom: 36px;
+  }
+  .masthead .dateline {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #7a6a52;
+    margin-bottom: 8px;
+  }
+  .masthead h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(28px, 6vw, 52px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .masthead h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .masthead .subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 10px;
+    color: #7a6a52;
+  }
+  .rule-thin { border: none; border-top: 1px solid var(--rule); margin: 12px 0; }
+
+  /* Score bar */
+  #score-bar {
+    display: none;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 28px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  /* Start screen */
+  #start-screen {
+    text-align: center;
+    padding: 20px 0 40px;
+  }
+  #start-screen p {
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto 28px;
+    color: #4a3c28;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 32px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: var(--accent); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+  .btn-outline:hover { background: var(--ink); color: var(--paper); }
+
+  /* Quiz container */
+  #quiz-container { display: none; }
+
+  /* Question card */
+  .question-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--ink);
+    padding: 28px 28px 22px;
+    margin-bottom: 24px;
+    box-shadow: 3px 3px 0 var(--paper-dark);
+    transition: opacity 0.3s;
+  }
+  .q-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #9a8a72;
+    margin-bottom: 10px;
+  }
+  .q-text {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 18px;
+    color: var(--ink);
+  }
+
+  /* Options */
+  .options { display: grid; gap: 8px; }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--paper);
+    border: 1.5px solid var(--rule);
+    padding: 12px 16px 12px 44px;
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink);
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .option-btn .letter {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: #9a8a72;
+    letter-spacing: 0.05em;
+  }
+  .option-btn:not(.answered):hover {
+    border-color: var(--ink);
+    background: var(--paper-dark);
+  }
+  .option-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+  .option-btn.correct .letter { color: var(--correct); }
+  .option-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .option-btn.wrong .letter { color: var(--wrong); }
+  .option-btn.reveal-correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+    opacity: 0.7;
+  }
+  .option-btn.disabled { cursor: default; pointer-events: none; }
+
+  .explanation {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: var(--paper-dark);
+    border-left: 3px solid var(--ink);
+    font-size: 13.5px;
+    line-height: 1.65;
+    font-style: italic;
+    color: #4a3c28;
+  }
+  .explanation.show { display: block; }
+  .explanation strong { font-style: normal; font-weight: 600; color: var(--ink); }
+
+  /* Results */
+  #results-screen {
+    display: none;
+    text-align: center;
+    padding: 40px 0;
+  }
+  .results-grade {
+    font-family: 'Playfair Display', serif;
+    font-size: 100px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .results-score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    margin: 8px 0 20px;
+    color: #4a3c28;
+  }
+  .results-summary {
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 460px;
+    margin: 0 auto 32px;
+    color: #4a3c28;
+  }
+  .results-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* Progress */
+  .progress-wrap {
+    margin-bottom: 28px;
+  }
+  .progress-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #9a8a72;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--rule);
+    width: 100%;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--ink);
+    transition: width 0.4s ease;
+  }
+
+  .share-notice {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    background: var(--ink);
+    color: var(--paper);
+    display: inline-block;
+    padding: 6px 14px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 540px) {
+    .page-wrap { padding: 24px 16px 60px; }
+    .question-card { padding: 20px 16px 16px; }
+    .results-grade { font-size: 72px; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header class="masthead">
+    <div class="dateline">Introduction to Health Journalism · Study Tool</div>
+    <h1>Epidemiology &amp;<br><em>Health Research</em></h1>
+    <hr class="rule-thin">
+    <div class="subtitle">Self-Assessment Quiz · 20 Random Questions</div>
+  </header>
+
+  <div id="score-bar">Score: <span id="live-score">0</span> / <span id="live-total">0</span> answered &nbsp;·&nbsp; <span id="live-pct">—</span> correct</div>
+
+  <div id="start-screen">
+    <p>Test your knowledge of epidemiology, study design, clinical trials, and health policy. Each round draws <strong>20 questions at random</strong> from a full question bank — no two quizzes are alike.</p>
+    <button class="btn" onclick="startQuiz()">Begin Quiz</button>
+    <div class="share-notice">📎 Bookmark this page to share or retake</div>
+  </div>
+
+  <div id="quiz-container">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Progress</span>
+        <span id="prog-text">0 / 20</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div id="questions-list"></div>
+    <div style="text-align:center; margin-top: 32px;">
+      <button class="btn" id="submit-btn" onclick="submitQuiz()" style="display:none">See My Results</button>
+    </div>
+  </div>
+
+  <div id="results-screen">
+    <div class="results-grade" id="grade-letter">B</div>
+    <div class="results-score" id="score-text">0 / 20 correct</div>
+    <p class="results-summary" id="results-msg"></p>
+    <div class="results-actions">
+      <button class="btn" onclick="startQuiz()">New Random Quiz</button>
+      <button class="btn btn-outline" onclick="reviewAnswers()">Review Answers</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {
+    q: "What is epidemiology?",
+    options: [
+      "The study of individual patients' medical histories",
+      "The study of the health of populations, rather than individuals",
+      "The branch of medicine focused on infectious disease outbreaks",
+      "The statistical analysis of hospital data"
+    ],
+    answer: 1,
+    explanation: "Epidemiology is the study of the health of populations, rather than individuals. It examines patterns, causes, and effects of health conditions across groups."
+  },
+  {
+    q: "What is the key difference between experimental and observational studies?",
+    options: [
+      "Experimental studies are cheaper to conduct",
+      "Observational studies always use larger sample sizes",
+      "Experimental studies can show cause and effect; observational studies can only show associations",
+      "Observational studies are more reliable because they use real-world data"
+    ],
+    answer: 2,
+    explanation: "In experimental studies, researchers control who gets the intervention, so differences between groups can be attributed to that intervention (cause and effect). In observational studies, researchers simply observe — so they can find associations but can't prove causation."
+  },
+  {
+    q: "What is the purpose of a control group in an experiment?",
+    options: [
+      "To receive the most promising version of the treatment",
+      "To serve as a baseline for measuring the impact of the intervention",
+      "To ensure the study is double-blind",
+      "To test the drug at a higher dose"
+    ],
+    answer: 1,
+    explanation: "The control group does not receive the intervention and serves as a baseline. By comparing the treatment group to the control group, researchers can isolate the effect of the intervention."
+  },
+  {
+    q: "What does 'double-blind' mean in the context of a clinical trial?",
+    options: [
+      "Both the treatment and control groups receive a placebo",
+      "Neither participants nor researchers know who is in the treatment vs. control group",
+      "The study is reviewed by two independent panels",
+      "The results are analyzed twice to check for errors"
+    ],
+    answer: 1,
+    explanation: "Double-blind means neither participants nor researchers know who received the treatment versus the placebo. This eliminates unconscious bias that might otherwise affect results or reporting."
+  },
+  {
+    q: "What is a placebo?",
+    options: [
+      "A very small dose of the real drug used to test safety",
+      "A standardized measurement tool for clinical outcomes",
+      "A fake intervention, such as a sugar pill or sham procedure",
+      "An FDA-approved generic version of a new drug"
+    ],
+    answer: 2,
+    explanation: "A placebo is a fake intervention — a sugar pill, sham surgery, or other inert treatment. It's used so that the psychological expectation of treatment doesn't confound study results."
+  },
+  {
+    q: "Why is it important to test a new treatment against a placebo?",
+    options: [
+      "Placebos are cheaper than real drugs",
+      "Because the placebo effect can cause real physiological improvements, which must be separated from the drug's actual effect",
+      "FDA regulations require placebo-controlled trials for all studies",
+      "Placebos help researchers determine the correct dosage"
+    ],
+    answer: 1,
+    explanation: "The placebo effect is the very real phenomenon that receiving any kind of treatment can cause improvement, even if the treatment is inert. Testing against placebo 'cancels out' this effect so researchers can see if the drug itself works."
+  },
+  {
+    q: "Why is sample size important in a study?",
+    options: [
+      "Larger samples always produce statistically significant results",
+      "Smaller samples are easier to control and therefore more accurate",
+      "The larger the sample size, the more reliable and generalizable the results",
+      "Sample size determines the p-value threshold"
+    ],
+    answer: 2,
+    explanation: "Larger sample sizes produce more reliable results because they better represent the broader population and reduce the chance that results are due to random variation."
+  },
+  {
+    q: "What is 'effect size' and why does it matter to journalists?",
+    options: [
+      "The number of participants who completed the study",
+      "The statistical significance level of a result",
+      "How large of an impact the study intervention actually had",
+      "The geographic scope of a study's population"
+    ],
+    answer: 2,
+    explanation: "Effect size measures how much of an impact was found. Scientists sometimes trumpet very small effect sizes as breakthroughs. Journalists should always ask: the drug worked — but by how much?"
+  },
+  {
+    q: "Why don't scientists always conduct experimental studies?",
+    options: [
+      "Observational studies are considered more scientifically valid",
+      "Experimental studies can be very expensive and sometimes unethical",
+      "Experimental studies cannot be published in peer-reviewed journals",
+      "The FDA prohibits experiments on human subjects"
+    ],
+    answer: 1,
+    explanation: "Experiments can be prohibitively expensive and sometimes unethical. You can't ethically expose people to secondhand smoke to study lung cancer — you have to study people who were already exposed."
+  },
+  {
+    q: "What are the 'four C's' of observational study types?",
+    options: [
+      "Controlled, Comparative, Cohort, Cross-referenced",
+      "Case report, Cross-sectional, Cohort, Case-control",
+      "Clinical, Community, Comparative, Cohort",
+      "Case report, Controlled, Cohort, Confirmatory"
+    ],
+    answer: 1,
+    explanation: "The four main kinds of observational studies are: Case report, Cross-sectional, Cohort, and Case-control — the four C's."
+  },
+  {
+    q: "What is a case report?",
+    options: [
+      "A study tracking hundreds of patients over several years",
+      "A meta-analysis of prior research on a specific disease",
+      "A descriptive report about a single patient's condition",
+      "A survey of thousands of people about health behaviors"
+    ],
+    answer: 2,
+    explanation: "A case report is a descriptive account of a single patient's condition. For example, early case reports of young men developing Kaposi's sarcoma were the first signal of HIV."
+  },
+  {
+    q: "A cross-sectional study is best compared to:",
+    options: [
+      "A film — following people through a story arc over time",
+      "A photo snapshot — a single moment in time, often based on surveys",
+      "A laboratory experiment with randomized groups",
+      "A longitudinal study tracking outcomes for decades"
+    ],
+    answer: 1,
+    explanation: "A cross-sectional study is like a photo snapshot — it captures a single moment in time. The NYC Health Department's Community Health Survey, which interviews 10,000 adults annually, is one example."
+  },
+  {
+    q: "What is a cohort study?",
+    options: [
+      "A study that randomly assigns participants to treatment or control groups",
+      "A study that tracks a group of people over time, often those sharing a common experience or exposure",
+      "A study that compares people with a disease to those without it",
+      "A study that analyzes data from previously published research"
+    ],
+    answer: 1,
+    explanation: "A cohort study tracks a group of people over time. For example, workers who cleaned up the toxic World Trade Center site after 9/11 have been tracked to study their long-term health outcomes."
+  },
+  {
+    q: "A case-control study is typically used when:",
+    options: [
+      "Researchers want to test a new drug against placebo",
+      "Scientists need to study a rare condition and identify what caused it",
+      "A large population survey is needed to establish baseline health data",
+      "Researchers want to track how a disease progresses over decades"
+    ],
+    answer: 1,
+    explanation: "Case-control studies compare people who have a condition (cases) to similar people who don't (controls), looking for differences in their histories. They're ideal for rare conditions — like when scientists used this method to link toxic shock syndrome to certain tampons."
+  },
+  {
+    q: "What is a confounder?",
+    options: [
+      "A participant who drops out of a study before it ends",
+      "An unmeasured variable that affects the study's outcome and can create a false association",
+      "A statistical error caused by too small a sample size",
+      "A drug that interferes with the effect of the treatment being studied"
+    ],
+    answer: 1,
+    explanation: "A confounder is an unmeasured variable that explains a study's findings. If museum-goers seem to live longer, the confounder is likely wealth — not the museum visits themselves."
+  },
+  {
+    q: "What is a surrogate outcome, and what's the problem with it?",
+    options: [
+      "An outcome measured in animals rather than humans",
+      "A proxy measure (e.g., tumor size) used instead of the real-life outcome that actually matters (e.g., remission)",
+      "An outcome reported by patients rather than measured objectively",
+      "An outcome in a phase 1 trial before full efficacy is established"
+    ],
+    answer: 1,
+    explanation: "A surrogate outcome is a proxy — like tumor shrinkage standing in for actual cancer remission. Pharmaceutical companies can use surrogate outcomes to make a drug look more effective than it is."
+  },
+  {
+    q: "In a Phase 1 clinical trial, what is the primary goal?",
+    options: [
+      "Testing efficacy in thousands of participants",
+      "Getting FDA approval for the drug",
+      "Testing safety in a small number of participants",
+      "Comparing the new drug to the existing standard of care"
+    ],
+    answer: 2,
+    explanation: "Phase 1 trials involve a small number of participants and focus primarily on testing for safety — determining if the drug is safe to give to humans and what doses are tolerable."
+  },
+  {
+    q: "What happens in a Phase 3 clinical trial?",
+    options: [
+      "A small group tests the drug for the first time for safety",
+      "Researchers test efficacy in a slightly larger group",
+      "A large, double-blind, randomized trial tests efficacy; FDA may approve if results are positive",
+      "Post-market surveillance tracks side effects after FDA approval"
+    ],
+    answer: 2,
+    explanation: "Phase 3 trials involve thousands of participants, are double-blind and randomized, and test for efficacy. A successful Phase 3 trial can lead to FDA approval."
+  },
+  {
+    q: "Why should reporters be cautious when covering animal studies?",
+    options: [
+      "Animal studies are not peer-reviewed",
+      "Most compounds that show promise in animals do not end up working in humans",
+      "Animal studies are always funded by pharmaceutical companies",
+      "Animal research is illegal in many states"
+    ],
+    answer: 1,
+    explanation: "A follow-up study of 101 animal studies showed only five medicines made it to market — and just one was widely prescribed. Many compounds that work in mice simply don't work in people."
+  },
+  {
+    q: "What is 'self-report' and why is it problematic in research?",
+    options: [
+      "When the researcher reports results without peer review",
+      "When subjects report their own behaviors or experiences, which may be inaccurate or dishonest",
+      "When pharmaceutical companies self-fund studies about their own drugs",
+      "When patients choose their own treatment group"
+    ],
+    answer: 1,
+    explanation: "Self-report means evidence comes from what subjects tell researchers about themselves. It's problematic because people's memories are faulty and they may not be honest about their habits."
+  },
+  {
+    q: "What does a p-value of 0.05 or less mean?",
+    options: [
+      "The study has a 95% chance of being replicated",
+      "The treatment is effective in 95% of patients",
+      "There is a 5% or less probability that the results occurred by chance — scientists consider this 'statistically significant'",
+      "The sample size is large enough to draw conclusions"
+    ],
+    answer: 2,
+    explanation: "A p-value of 0.05 means there's only a 5% chance the results are random. This is the arbitrary cutoff scientists use to call something 'statistically significant.' Note: statistical significance doesn't equal clinical significance."
+  },
+  {
+    q: "A study finds that a drug cuts a person's risk of esophageal cancer in half. Their baseline risk is 1%. What is the absolute risk reduction?",
+    options: [
+      "50%",
+      "1%",
+      "0.5% (from 1% down to 0.5%)",
+      "It cannot be calculated without the full dataset"
+    ],
+    answer: 2,
+    explanation: "The relative risk reduction is 50% — impressive-sounding. But the absolute risk reduction is just 0.5 percentage points (from 1% to 0.5%). Journalists should report both numbers to give readers full context."
+  },
+  {
+    q: "What is the replication (or reproducibility) crisis in science?",
+    options: [
+      "A shortage of funding for follow-up research",
+      "The finding that many published scientific results may be false because they've never been retested",
+      "Journals publishing the same study results multiple times",
+      "Researchers stealing each other's data"
+    ],
+    answer: 1,
+    explanation: "Because journals prefer novel findings over confirmation studies, many results have never been independently replicated. The scientific record may contain many 'truths' that are actually false — no one has bothered to recheck them."
+  },
+  {
+    q: "What is the FDA's role in approving new medications?",
+    options: [
+      "The FDA sets drug prices and oversees insurance reimbursement",
+      "The FDA requires at least two clinical trials demonstrating efficacy before considering approving a drug",
+      "The FDA conducts its own clinical trials for every new drug",
+      "The FDA reviews animal studies only; human trials are voluntary"
+    ],
+    answer: 1,
+    explanation: "The FDA requires at least two clinical trials showing efficacy before it will consider approving a new drug or device. The separate 510(k) pathway allows devices to bypass this if they're substantially similar to an existing device."
+  },
+  {
+    q: "What is peer review?",
+    options: [
+      "When patients review the outcomes of a clinical trial",
+      "When a journal sends a manuscript to other experts in the field to assess its quality before publication",
+      "When two competing pharmaceutical companies compare their research",
+      "An FDA panel review of drug applications"
+    ],
+    answer: 1,
+    explanation: "Peer review is the process by which journal editors send a study manuscript to other scientists in the same field who assess whether it's worthy of publication. It's a key quality-control mechanism — though not a guarantee of accuracy."
+  },
+  {
+    q: "What is a predatory journal?",
+    options: [
+      "A journal that publishes only negative results",
+      "A journal funded entirely by pharmaceutical companies",
+      "A journal with an official-sounding name that charges authors fees to publish with little or no quality control",
+      "A journal that retains copyright of all published research"
+    ],
+    answer: 2,
+    explanation: "Predatory journals charge authors to publish and have little or no peer review. They have official-sounding names but are not legitimate. Journalists must always verify they are covering research in credible, vetted journals."
+  },
+  {
+    q: "A pharmaceutical company compares its new drug to placebo rather than to the existing drug already on the market. What concern should this raise?",
+    options: [
+      "Placebo-controlled trials are invalid under FDA rules",
+      "It may make the new drug look more effective than it really is compared to actual alternatives",
+      "It means the new drug hasn't gone through Phase 1 trials",
+      "It indicates the company doesn't have FDA approval"
+    ],
+    answer: 1,
+    explanation: "Comparing a new drug to placebo — rather than to the existing standard of care — can make its efficacy look far more impressive. The real question is: is it better than what patients already have access to?"
+  },
+  {
+    q: "What does 'fee for service' mean in healthcare, and what's problematic about it?",
+    options: [
+      "Patients pay a flat monthly fee for unlimited care",
+      "Doctors are paid for each test or procedure performed, which can incentivize overtesting",
+      "Insurance companies charge doctors for using their network",
+      "Hospitals bill per day of inpatient stay rather than per procedure"
+    ],
+    answer: 1,
+    explanation: "Fee for service means doctors are paid for each individual test or procedure. This can create perverse incentives — more tests and procedures mean more pay, regardless of whether they benefit the patient."
+  },
+  {
+    q: "What is HIPAA and how can journalists work around it?",
+    options: [
+      "A law requiring hospitals to publish outcomes data; journalists can file FOIA requests",
+      "A law preventing doctors from sharing private patient information without consent; journalists can ask subjects to request and share their own records",
+      "An insurance regulation governing reimbursement rates; journalists can obtain records through court orders",
+      "A federal privacy law applying only to mental health records"
+    ],
+    answer: 1,
+    explanation: "HIPAA prevents doctors from disclosing private medical information without explicit patient permission. One journalism workaround: ask subjects to request their own medical records and then share them with you."
+  },
+  {
+    q: "What is the difference between Medicaid and Medicare?",
+    options: [
+      "Medicaid is for elderly people; Medicare is for the disabled",
+      "Medicaid is private insurance; Medicare is government insurance",
+      "Medicaid is health insurance for low-income people (shared federal/state costs); Medicare is federal insurance for people 65+ and the permanently disabled",
+      "Medicaid covers prescription drugs only; Medicare covers hospitalization only"
+    ],
+    answer: 2,
+    explanation: "Medicaid is means-tested health insurance for low-income people, with costs shared between states and the federal government. Medicare is federal health insurance for people 65 and older and for permanently disabled individuals."
+  },
+  {
+    q: "What is a 'review study'?",
+    options: [
+      "A study that reviews the outcomes of a single clinical trial",
+      "A meta-analysis or systematic review — a study of multiple existing studies",
+      "An editorial critique of another researcher's published work",
+      "A post-market FDA review of an approved drug's safety record"
+    ],
+    answer: 1,
+    explanation: "A review study (or systematic review / meta-analysis) is a study of studies — it synthesizes findings from multiple prior studies to draw broader conclusions about a question."
+  },
+  {
+    q: "What is the '510(k) pathway' for medical devices?",
+    options: [
+      "A fast-track FDA process requiring three clinical trials instead of the usual five",
+      "A process allowing a new device to reach market without clinical trials if it is substantially similar to an already-approved device",
+      "An FDA exemption granted only to life-saving emergency devices",
+      "A pathway for devices developed by nonprofit research institutions"
+    ],
+    answer: 1,
+    explanation: "The 510(k) pathway allows medical device companies to bring a new product to market without clinical trials, as long as they can show it is 'substantially similar' to a device already on the market — a much lower bar than drug approval."
+  },
+  {
+    q: "Pharma patents last 20 years. What shady practice do companies use to extend their revenue from a drug after patents expire?",
+    options: [
+      "Paying doctors to prescribe the branded version over generics",
+      "Tweaking the drug's formulation slightly to file for a new patent on a 'new' drug",
+      "Funding studies that show generics are less effective",
+      "Lobbying Congress to extend the patent term"
+    ],
+    answer: 1,
+    explanation: "When a patent expires, companies lose their pricing monopoly. A common workaround is to slightly modify the existing drug's formulation and seek a new patent on the altered version — even if the clinical benefit over the original is minimal."
+  }
+];
+
+let selectedQuestions = [];
+let answered = {};
+let submitted = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  answered = {};
+  submitted = false;
+  selectedQuestions = shuffle(ALL_QUESTIONS).slice(0, 20).map(q => {
+    // shuffle options while tracking the correct answer text
+    const correctText = q.options[q.answer];
+    const shuffledOptions = shuffle(q.options);
+    return {
+      ...q,
+      options: shuffledOptions,
+      answer: shuffledOptions.indexOf(correctText)
+    };
+  });
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('score-bar').style.display = 'block';
+  document.getElementById('submit-btn').style.display = 'none';
+
+  renderQuestions();
+  updateProgress();
+  updateLiveScore();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderQuestions() {
+  const container = document.getElementById('questions-list');
+  container.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  selectedQuestions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `card-${qi}`;
+    card.innerHTML = `
+      <div class="q-meta">Question ${qi + 1} of 20</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts-${qi}">
+        ${q.options.map((opt, oi) => `
+          <button class="option-btn" id="opt-${qi}-${oi}" onclick="selectAnswer(${qi}, ${oi})">
+            <span class="letter">${letters[oi]}.</span>${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div class="explanation" id="expl-${qi}">${q.explanation}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(qi, oi) {
+  if (submitted || answered[qi] !== undefined) return;
+  answered[qi] = oi;
+
+  const q = selectedQuestions[qi];
+  const opts = document.querySelectorAll(`#opts-${qi} .option-btn`);
+  opts.forEach((btn, i) => {
+    btn.classList.add('disabled', 'answered');
+    if (i === q.answer) btn.classList.add(oi === q.answer ? 'correct' : 'reveal-correct');
+    if (i === oi && oi !== q.answer) btn.classList.add('wrong');
+  });
+
+  document.getElementById(`expl-${qi}`).classList.add('show');
+
+  updateProgress();
+  updateLiveScore();
+
+  const allAnswered = Object.keys(answered).length === 20;
+  if (allAnswered) {
+    document.getElementById('submit-btn').style.display = 'inline-block';
+    document.getElementById('submit-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function updateProgress() {
+  const count = Object.keys(answered).length;
+  document.getElementById('prog-text').textContent = `${count} / 20`;
+  document.getElementById('prog-fill').style.width = `${(count / 20) * 100}%`;
+}
+
+function updateLiveScore() {
+  const count = Object.keys(answered).length;
+  const correct = Object.entries(answered).filter(([qi, oi]) => selectedQuestions[qi].answer === oi).length;
+  document.getElementById('live-score').textContent = correct;
+  document.getElementById('live-total').textContent = count;
+  document.getElementById('live-pct').textContent = count > 0 ? Math.round((correct / count) * 100) + '%' : '—';
+}
+
+function submitQuiz() {
+  submitted = true;
+  const correct = Object.entries(answered).filter(([qi, oi]) => selectedQuestions[qi].answer === oi).length;
+  const pct = Math.round((correct / 20) * 100);
+
+  let grade, msg;
+  if (pct >= 90) { grade = 'A'; msg = 'Outstanding. You have a strong command of epidemiological concepts and study design.'; }
+  else if (pct >= 80) { grade = 'B'; msg = 'Solid work. You understand the core concepts well — review any explanations you missed.'; }
+  else if (pct >= 70) { grade = 'C'; msg = 'Good foundation. Revisit the study design categories and key definitions before your next quiz.'; }
+  else if (pct >= 60) { grade = 'D'; msg = 'More study needed. Focus on the differences between observational and experimental studies, and on statistical concepts.'; }
+  else { grade = 'F'; msg = 'Time to hit the study sheet. Start with the four C\'s of observational studies and work through each section.'; }
+
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('score-bar').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+  document.getElementById('grade-letter').textContent = grade;
+  document.getElementById('score-text').textContent = `${correct} / 20 correct (${pct}%)`;
+  document.getElementById('results-msg').textContent = msg;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function reviewAnswers() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('score-bar').style.display = 'block';
+  document.getElementById('submit-btn').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
